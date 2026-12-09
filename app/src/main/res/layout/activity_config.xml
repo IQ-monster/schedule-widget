@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#170A2B"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Расписание 10 «и»"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            android:textColor="#F3EDFF" />
+
+        <TextView
+            android:id="@+id/cfg_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="16dp"
+            android:text="обновлено —"
+            android:textSize="12sp"
+            android:textColor="#B9A8DC" />
+
+        <TextView style="@style/SectionTitle" android:text="ДАННЫЕ" />
+
+        <TextView style="@style/FieldLabel" android:text="Ссылка на schedule.json" />
+        <EditText
+            android:id="@+id/cfg_url"
+            style="@style/Field"
+            android:inputType="textUri"
+            android:textSize="12sp" />
+
+        <TextView style="@style/FieldLabel" android:text="Класс (как в таблице)" />
+        <EditText
+            android:id="@+id/cfg_class"
+            style="@style/Field"
+            android:inputType="text" />
+
+        <TextView style="@style/FieldLabel" android:text="Кабинеты групп: англ=206/204, информ=203/306" />
+        <EditText
+            android:id="@+id/cfg_ovr"
+            style="@style/Field"
+            android:inputType="textMultiLine"
+            android:minLines="2"
+            android:gravity="top"
+            android:textSize="12sp" />
+
+        <TextView style="@style/SectionTitle" android:text="ПОВЕДЕНИЕ" />
+
+        <LinearLayout style="@style/InlineRow">
+            <TextView style="@style/InlineLabel" android:text="Показывать завтра после" />
+            <TextView android:id="@+id/cfg_hour_val" style="@style/InlineValue" android:text="17:00" />
+        </LinearLayout>
+        <SeekBar android:id="@+id/cfg_hour" style="@style/Slider" />
+
+        <LinearLayout style="@style/InlineRow">
+            <TextView style="@style/InlineLabel" android:text="Обновлять каждые" />
+            <TextView android:id="@+id/cfg_gap_val" style="@style/InlineValue" android:text="30 мин" />
+        </LinearLayout>
+        <SeekBar android:id="@+id/cfg_gap" style="@style/Slider" />
+
+        <TextView style="@style/FieldLabel" android:text="Прошедшие уроки" />
+        <Spinner android:id="@+id/cfg_past" style="@style/Field" />
+
+        <TextView style="@style/FieldLabel" android:text="Разделитель кабинетов" />
+        <Spinner android:id="@+id/cfg_sep" style="@style/Field" />
+
+        <TextView style="@style/SectionTitle" android:text="ВНЕШНИЙ ВИД" />
+
+        <Switch
+            android:id="@+id/cfg_theme"
+            style="@style/SwitchRow"
+            android:text="Тёмная тема виджета" />
+
+        <Switch
+            android:id="@+id/cfg_teachers"
+            style="@style/SwitchRow"
+            android:text="Фамилии учителей справа" />
+
+        <Switch
+            android:id="@+id/cfg_rooms"
+            style="@style/SwitchRow"
+            android:text="Показывать кабинеты" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/cfg_save"
+                style="@style/PrimaryButton"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:text="Сохранить" />
+
+            <Button
+                android:id="@+id/cfg_refresh"
+                style="@style/GhostButton"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp"
+                android:text="Обновить" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/cfg_reset"
+                style="@style/GhostButton"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:text="Сброс" />
+
+            <Button
+                android:id="@+id/cfg_done"
+                style="@style/GhostButton"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp"
+                android:text="Готово" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:background="@drawable/now_dark"
+            android:padding="12dp"
+            android:text="Виджет живёт на рабочем столе сам: тянет schedule.json, режет 2-ю смену, после 17:00 по Екатеринбургу показывает завтра. Добавь его: зажми рабочий стол → Виджеты → Расписание 10 «и»."
+            android:textSize="12sp"
+            android:lineSpacingExtra="3dp"
+            android:textColor="#C6B8E6" />
+    </LinearLayout>
+</ScrollView>
