@@ -12,7 +12,8 @@ data class Lesson(
     val groups: List<Group>,
     val time: String,
     val start: Int,
-    val end: Int
+    val end: Int,
+    val remote: Boolean
 ) {
     val split: Boolean get() = rooms.size > 1
     val names: List<String> get() = groups.map { it.teacher }.filter { it.isNotBlank() }
@@ -35,6 +36,15 @@ object Parser {
     private val ROOM = Regex("\\d{3}")
     private val TIME = Regex("(\\d{1,2})[.:](\\d{2})")
     private val SPLIT_SUBJ = Regex("^(англ|информ|комп)", RegexOption.IGNORE_CASE)
+
+    private val REMOTE = Regex("\\(\\s*[ДдDd]\\s*\\)|дистан|(?<=\\s)[Дд]\\s*$", RegexOption.IGNORE_CASE)
+    private val REMOTE_MARK = Regex("\\(\\s*[ДдDd]\\s*\\)|(?<=\\s)[Дд]\\s*$", RegexOption.IGNORE_CASE)
+
+    private fun isRemote(vararg s: String?): Boolean =
+        s.any { it != null && REMOTE.containsMatchIn(it) }
+
+    private fun cleanSubject(s: String): String =
+        s.replace(REMOTE_MARK, "").replace(Regex("\\s+"), " ").trim()
 
     private fun boundary(t: String?): Boolean {
         val s = t ?: return false
@@ -154,6 +164,10 @@ object Parser {
         val raw = o.optString("raw").ifBlank { o.optString("text") }
         val p = parseRaw(raw)
         var subject = p.subject.ifBlank { o.optString("subject") }
+
+        val remote = isRemote(subject, raw, o.optString("subject"))
+        subject = cleanSubject(subject)
+
         val rooms = p.rooms.toMutableList()
         var groups = p.groups.toMutableList()
 
@@ -164,7 +178,7 @@ object Parser {
             groups.add(Group(rooms.firstOrNull() ?: "", surname(o.optString("teacher"))))
         }
 
-        if (rooms.size < 2 && SPLIT_SUBJ.containsMatchIn(subject)) {
+        if (!remote && rooms.size < 2 && SPLIT_SUBJ.containsMatchIn(subject)) {
             for ((key, r) in overrides(ovr)) {
                 if (subject.lowercase().contains(key)) {
                     val src = groups.firstOrNull()?.teacher ?: surname(o.optString("teacher"))
@@ -180,6 +194,10 @@ object Parser {
             val names = src.split("/").map { cleanTeacher(it) }
             groups = rooms.mapIndexed { k, room -> Group(room, names.getOrElse(k) { "" }) }.toMutableList()
         }
+        if (remote) {
+            rooms.clear()
+            if (groups.isEmpty()) groups.add(Group("", surname(o.optString("teacher"))))
+        }
         if (subject.isBlank()) subject = "урок"
         val (a, b) = range(o.optString("time"))
         return Lesson(
@@ -188,7 +206,8 @@ object Parser {
             rooms = rooms.toList(),
             groups = groups.toList(),
             time = o.optString("time"),
-            start = a, end = b
+            start = a, end = b,
+            remote = remote
         )
     }
 
