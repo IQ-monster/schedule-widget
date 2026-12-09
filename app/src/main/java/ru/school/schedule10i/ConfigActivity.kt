@@ -42,6 +42,7 @@ class ConfigActivity : Activity() {
         val rooms = findViewById<Switch>(R.id.cfg_rooms)
         val past = findViewById<Spinner>(R.id.cfg_past)
         val sep = findViewById<Spinner>(R.id.cfg_sep)
+        val nowMode = findViewById<Spinner>(R.id.cfg_nowmode)
         val status = findViewById<TextView>(R.id.cfg_status)
 
         url.setText(Repo.url(this))
@@ -58,6 +59,11 @@ class ConfigActivity : Activity() {
         teachers.isChecked = Repo.teachers(this)
         rooms.isChecked = Repo.rooms(this)
 
+        val nowOpts = listOf("Одна строка (компактно)", "Полный блок", "Скрыть совсем")
+        val nowKeys = listOf("compact", "full", "off")
+        nowMode.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, nowOpts)
+        nowMode.setSelection(nowKeys.indexOf(Repo.nowMode(this)).coerceAtLeast(0))
+
         val pastOpts = listOf("Приглушать", "Скрывать", "Показывать все")
         val pastKeys = listOf("dim", "hide", "show")
         past.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, pastOpts)
@@ -70,6 +76,14 @@ class ConfigActivity : Activity() {
 
         fun stamp() { status.text = Repo.stampText(this) }
         stamp()
+
+        nowMode.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(a: AdapterView<*>?, v: View?, pos: Int, id: Long) {
+                p.edit().putString(Repo.K_NOWMODE, nowKeys[pos]).apply()
+                Render.renderAll(this@ConfigActivity)
+            }
+            override fun onNothingSelected(a: AdapterView<*>?) {}
+        }
 
         hour.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(s: SeekBar?, v: Int, u: Boolean) {
@@ -93,15 +107,10 @@ class ConfigActivity : Activity() {
             override fun onStopTrackingTouch(s: SeekBar?) {}
         })
 
-        theme.setOnCheckedChangeListener { _, v ->
-            p.edit().putBoolean(Repo.K_THEME, v).apply(); Render.renderAll(this)
-        }
-        teachers.setOnCheckedChangeListener { _, v ->
-            p.edit().putBoolean(Repo.K_TEACHERS, v).apply(); Render.renderAll(this)
-        }
-        rooms.setOnCheckedChangeListener { _, v ->
-            p.edit().putBoolean(Repo.K_ROOMS, v).apply(); Render.renderAll(this)
-        }
+        theme.setOnCheckedChangeListener { _, v -> p.edit().putBoolean(Repo.K_THEME, v).apply(); Render.renderAll(this) }
+        teachers.setOnCheckedChangeListener { _, v -> p.edit().putBoolean(Repo.K_TEACHERS, v).apply(); Render.renderAll(this) }
+        rooms.setOnCheckedChangeListener { _, v -> p.edit().putBoolean(Repo.K_ROOMS, v).apply(); Render.renderAll(this) }
+
         past.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(a: AdapterView<*>?, v: View?, pos: Int, id: Long) {
                 p.edit().putString(Repo.K_PAST, pastKeys[pos]).apply(); Render.renderAll(this@ConfigActivity)
@@ -126,8 +135,7 @@ class ConfigActivity : Activity() {
             toast("Сохранено · обновляю")
             if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
                 Render.render(this, AppWidgetManager.getInstance(this), widgetId)
-                val data = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
-                setResult(RESULT_OK, data)
+                setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
                 finish()
             }
         }
@@ -140,7 +148,7 @@ class ConfigActivity : Activity() {
             hour.progress = 5; hourVal.text = "17:00"
             gap.progress = 1; gapVal.text = "30 мин"
             theme.isChecked = false; teachers.isChecked = true; rooms.isChecked = true
-            past.setSelection(0); sep.setSelection(0)
+            nowMode.setSelection(0); past.setSelection(0); sep.setSelection(0)
             ScheduleWidget.schedule(this)
             Render.renderAll(this)
             toast("Настройки сброшены")
@@ -148,8 +156,7 @@ class ConfigActivity : Activity() {
 
         findViewById<Button>(R.id.cfg_done).setOnClickListener {
             if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                val data = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
-                setResult(RESULT_OK, data)
+                setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
             }
             finish()
         }
