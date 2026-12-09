@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Расписание 10 «и»</string>
+    <string name="widget_label">Расписание 10 «и»</string>
+    <string name="widget_desc">Живое расписание 1-й смены: текущий урок, кабинеты групп и фамилии учителей. После 17:00 показывает завтра.</string>
+</resources>

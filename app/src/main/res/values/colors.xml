@@ -1,0 +1,12 @@
+<resources>
+    <color name="violet">#7C3AED</color>
+    <color name="magenta">#FF2EA6</color>
+    <color name="cyan">#22D3EE</color>
+    <color name="lime">#B6FF3D</color>
+    <color name="amber">#FFB020</color>
+    <color name="ink">#241A3D</color>
+    <color name="paper">#F3EDFF</color>
+    <color name="bg">#170A2B</color>
+    <color name="surface">#251743</color>
+    <color name="line">#3D2B63</color>
+</resources>
