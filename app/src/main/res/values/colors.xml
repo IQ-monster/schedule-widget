@@ -1,12 +1,12 @@
 <resources>
-    <color name="violet">#7C3AED</color>
-    <color name="magenta">#FF2EA6</color>
-    <color name="cyan">#22D3EE</color>
-    <color name="lime">#B6FF3D</color>
-    <color name="amber">#FFB020</color>
-    <color name="ink">#241A3D</color>
-    <color name="paper">#F3EDFF</color>
-    <color name="bg">#170A2B</color>
-    <color name="surface">#251743</color>
-    <color name="line">#3D2B63</color>
+    <color name="ink">#000000</color>
+    <color name="paper">#FFFFFF</color>
+    <color name="muted_l">#4A4A4A</color>
+    <color name="dim_l">#8A8A8A</color>
+    <color name="hair_l">#DCDCDC</color>
+    <color name="soft_l">#F0F0F0</color>
+    <color name="muted_d">#B6B6B6</color>
+    <color name="dim_d">#7C7C7C</color>
+    <color name="hair_d">#2A2A2A</color>
+    <color name="soft_d">#141414</color>
 </resources>
