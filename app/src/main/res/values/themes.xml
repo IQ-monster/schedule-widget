@@ -1,11 +1,11 @@
 <resources>
-    <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:colorBackground">#FFFFFF</item>
-        <item name="android:colorAccent">#000000</item>
-        <item name="android:statusBarColor">#FFFFFF</item>
-        <item name="android:navigationBarColor">#FFFFFF</item>
-        <item name="android:textColorPrimary">#000000</item>
-        <item name="android:textColorSecondary">#4A4A4A</item>
+    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:colorBackground">@color/app_bg</item>
+        <item name="android:colorAccent">@color/magenta</item>
+        <item name="android:statusBarColor">@color/app_bg</item>
+        <item name="android:navigationBarColor">@color/app_bg</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:textColorSecondary">@color/app_muted</item>
     </style>
 
     <style name="SectionTitle">
@@ -17,7 +17,7 @@
         <item name="android:textStyle">bold</item>
         <item name="android:letterSpacing">0.16</item>
         <item name="android:fontFamily">monospace</item>
-        <item name="android:textColor">#8A8A8A</item>
+        <item name="android:textColor">@color/peri</item>
     </style>
 
     <style name="FieldLabel">
@@ -27,7 +27,7 @@
         <item name="android:layout_marginBottom">4dp</item>
         <item name="android:textSize">12sp</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:textColor">#4A4A4A</item>
+        <item name="android:textColor">@color/app_muted</item>
     </style>
 
     <style name="Field">
@@ -35,8 +35,8 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:background">@drawable/field_bg</item>
         <item name="android:padding">11dp</item>
-        <item name="android:textColor">#000000</item>
-        <item name="android:textColorHint">#8A8A8A</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textColorHint">@color/app_dim</item>
         <item name="android:textSize">14sp</item>
     </style>
 
@@ -53,7 +53,7 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:textSize">12sp</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:textColor">#4A4A4A</item>
+        <item name="android:textColor">@color/app_muted</item>
     </style>
 
     <style name="InlineValue">
@@ -62,16 +62,16 @@
         <item name="android:textSize">12sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:fontFamily">monospace</item>
-        <item name="android:textColor">#000000</item>
+        <item name="android:textColor">@color/palepink</item>
     </style>
 
     <style name="Slider">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginTop">4dp</item>
-        <item name="android:progressTint">#000000</item>
-        <item name="android:thumbTint">#000000</item>
-        <item name="android:progressBackgroundTint">#DCDCDC</item>
+        <item name="android:progressTint">@color/magenta</item>
+        <item name="android:thumbTint">@color/palepink</item>
+        <item name="android:progressBackgroundTint">@color/app_line</item>
     </style>
 
     <style name="SwitchRow">
@@ -80,9 +80,9 @@
         <item name="android:layout_marginTop">12dp</item>
         <item name="android:textSize">14sp</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:textColor">#000000</item>
-        <item name="android:thumbTint">#000000</item>
-        <item name="android:trackTint">#DCDCDC</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:thumbTint">@color/magenta</item>
+        <item name="android:trackTint">@color/app_line</item>
     </style>
 
     <style name="PrimaryButton" parent="@android:style/Widget.Material.Button">
@@ -97,18 +97,9 @@
     <style name="GhostButton" parent="@android:style/Widget.Material.Button">
         <item name="android:layout_height">50dp</item>
         <item name="android:background">@drawable/field_bg</item>
-        <item name="android:textColor">#000000</item>
+        <item name="android:textColor">@color/ink</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textAllCaps">false</item>
         <item name="android:textSize">14sp</item>
-    </style>
-
-    <style name="PresetButton" parent="@android:style/Widget.Material.Button">
-        <item name="android:layout_height">44dp</item>
-        <item name="android:background">@drawable/field_bg</item>
-        <item name="android:textColor">#000000</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:textAllCaps">false</item>
-        <item name="android:textSize">11sp</item>
     </style>
 </resources>
