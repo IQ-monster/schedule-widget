@@ -17,8 +17,10 @@ class ScheduleWidget : AppWidgetProvider() {
     companion object {
         const val ACTION_REFRESH = "ru.school.schedule10i.REFRESH"
 
-        fun ids(c: Context): IntArray =
-            AppWidgetManager.getInstance(c).getAppWidgetIds(ComponentName(c, ScheduleWidget::class.java))
+        fun ids(c: Context): IntArray {
+            return AppWidgetManager.getInstance(c)
+                .getAppWidgetIds(ComponentName(c, ScheduleWidget::class.java))
+        }
 
         fun kick(c: Context) {
             WorkManager.getInstance(c).enqueue(OneTimeWorkRequestBuilder<RefreshWorker>().build())
@@ -37,7 +39,7 @@ class ScheduleWidget : AppWidgetProvider() {
     }
 
     override fun onUpdate(context: Context, mgr: AppWidgetManager, ids: IntArray) {
-        ids.forEach { Render.render(context, mgr, it) }
+        for (id in ids) Render.render(context, mgr, id)
         kick(context)
         schedule(context)
     }
@@ -54,7 +56,9 @@ class ScheduleWidget : AppWidgetProvider() {
         }
     }
 
-    override fun onEnabled(context: Context) { schedule(context) }
+    override fun onEnabled(context: Context) {
+        schedule(context)
+    }
 
     override fun onDisabled(context: Context) {
         WorkManager.getInstance(context).cancelUniqueWork("schedule-refresh")

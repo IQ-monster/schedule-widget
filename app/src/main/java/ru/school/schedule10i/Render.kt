@@ -16,7 +16,7 @@ object Render {
     private const val CORAL = "#FF6B8A"
     private const val PERI = "#8E9BF5"
 
-    private fun hex(c: Int) = String.format("#%06X", 0xFFFFFF and c)
+    private fun hex(c: Int): String = String.format("#%06X", 0xFFFFFF and c)
 
     private fun mix(a: String, b: String, t: Float): Int {
         val ca = Color.parseColor(a)
@@ -31,7 +31,7 @@ object Render {
 
     private class Ink(val main: Int, val quiet: Int, val hair: Int, val fadeTo: String)
 
-    private fun ink(tint: String): Ink {
+    private fun inkFor(tint: String): Ink {
         return if (tint == "light") {
             Ink(
                 Color.parseColor("#2A0A33"),
@@ -49,14 +49,14 @@ object Render {
         }
     }
 
-    private fun glassRes(tint: String) = when (tint) {
+    private fun glassRes(tint: String): Int = when (tint) {
         "light" -> R.drawable.glass_light
         "violet" -> R.drawable.glass_violet
         "magenta" -> R.drawable.glass_magenta
         else -> R.drawable.glass_dark
     }
 
-    private fun numRes(style: String) = when (style) {
+    private fun numRes(style: String): Int = when (style) {
         "circle" -> R.drawable.num_soft_circle
         "grad" -> R.drawable.num_grad
         "bare" -> R.drawable.transparent
@@ -73,12 +73,12 @@ object Render {
         for (id in ids) render(c, m, id)
     }
 
-    private fun actPi(c: Context) = PendingIntent.getActivity(
+    private fun actPi(c: Context): PendingIntent = PendingIntent.getActivity(
         c, 11, Intent(c, ConfigActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
 
-    private fun refPi(c: Context) = PendingIntent.getBroadcast(
+    private fun refPi(c: Context): PendingIntent = PendingIntent.getBroadcast(
         c, 7, Intent(c, ScheduleWidget::class.java).setAction(ScheduleWidget.ACTION_REFRESH),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
@@ -87,7 +87,10 @@ object Render {
         try {
             renderInner(c, mgr, id)
         } catch (t: Throwable) {
-            try { fallback(c, mgr, id, t) } catch (ignored: Throwable) { }
+            try {
+                fallback(c, mgr, id, t)
+            } catch (ignored: Throwable) {
+            }
         }
     }
 
@@ -114,16 +117,16 @@ object Render {
     private fun renderInner(c: Context, mgr: AppWidgetManager, id: Int) {
         val v = RemoteViews(c.packageName, R.layout.widget)
         val tint = Repo.tint(c)
-        val ink = ink(tint)
+        val ink = inkFor(tint)
         val fs = Repo.fs(c).toFloat()
-        val showT = Repo.tch(c)
-        val showR = Repo.rooms(c)
+        val tchMode = Repo.tch(c)
+        val showRooms = Repo.rooms(c)
         val sep = Repo.sep(c)
         val numStyle = Repo.numStyle(c)
         val divStyle = Repo.div(c)
         val curStyle = Repo.cur(c)
         val dimPast = Repo.dimPast(c)
-        val nowMode = Repo.now(c)
+        val nowMode = Repo.nowMode(c)
         val day = Repo.load(c)
 
         val accent = Color.parseColor(ACCENT)
@@ -161,10 +164,10 @@ object Render {
             return
         }
 
-        val today = Repo.nowTime().toLocalDate()
+        val today = Repo.now().toLocalDate()
         val target = Repo.resolveDate(c, day)
         val future = target.isAfter(today)
-        val now = Repo.nowMinutes()
+        val nowMin = Repo.nowMinutes()
 
         v.setTextViewText(R.id.date_text, Repo.dateLabel(target))
         v.setTextViewText(R.id.tag_text, Repo.tagFor(target, day.weekend))
@@ -215,8 +218,11 @@ object Render {
         if (!future) {
             for (i in lessons.indices) {
                 val l = lessons[i]
-                if (l.start >= 0 && l.end >= 0 && now >= l.start && now < l.end) { curIdx = i; break }
-                if (l.start >= 0 && now < l.start && nextIdx < 0) nextIdx = i
+                if (l.start >= 0 && l.end >= 0 && nowMin >= l.start && nowMin < l.end) {
+                    curIdx = i
+                    break
+                }
+                if (l.start >= 0 && nowMin < l.start && nextIdx < 0) nextIdx = i
             }
         } else if (lessons.isNotEmpty()) {
             nextIdx = 0
@@ -237,11 +243,11 @@ object Render {
                 v.setTextViewText(R.id.now_bar, "Уроки закончились · можно отдыхать")
             } else {
                 val rooms = if (f.remote) "дистант" else if (f.rooms.isNotEmpty()) "каб. " + f.rooms.joinToString(sep) else ""
-                val part = if (rooms.isNotEmpty()) "  ·  $rooms" else ""
+                val part = if (rooms.isNotEmpty()) "  ·  " + rooms else ""
                 val label = when {
-                    curIdx >= 0 -> "СЕЙЧАС  ·  " + f.subject + part + "  ·  ещё " + (f.end - now) + " мин"
+                    curIdx >= 0 -> "СЕЙЧАС  ·  " + f.subject + part + "  ·  ещё " + (f.end - nowMin) + " мин"
                     future -> "ЗАВТРА  ·  1. " + f.subject + part + "  ·  " + f.time.split("-")[0]
-                    else -> "ДАЛЕЕ  ·  " + f.subject + part + "  ·  через " + (f.start - now) + " мин"
+                    else -> "ДАЛЕЕ  ·  " + f.subject + part + "  ·  через " + (f.start - nowMin) + " мин"
                 }
                 v.setTextViewText(R.id.now_bar, label)
             }
@@ -257,7 +263,7 @@ object Render {
 
         lessons.forEachIndexed { i, l ->
             val isNow = i == curIdx
-            val isPast = !future && l.end >= 0 && now >= l.end
+            val isPast = !future && l.end >= 0 && nowMin >= l.end
             val faded = isPast && dimPast
 
             val r = RemoteViews(c.packageName, R.layout.row)
@@ -276,10 +282,16 @@ object Render {
                     if (l.remote) R.drawable.bar_coral else R.drawable.bar_accent)
             }
 
-            fun tone(color: Int): Int = if (faded) mix(hex(color), ink.fadeTo, 0.5f) else color
-
-            val mainCol = tone(if (l.remote) coral else if (isNow && curStyle == "color") accent else ink.main)
-            val quietCol = tone(if (l.remote) coral else ink.quiet)
+            val mainCol = if (faded) {
+                mix(hex(if (l.remote) coral else if (isNow && curStyle == "color") accent else ink.main), ink.fadeTo, 0.5f)
+            } else {
+                if (l.remote) coral else if (isNow && curStyle == "color") accent else ink.main
+            }
+            val quietCol = if (faded) {
+                mix(hex(if (l.remote) coral else ink.quiet), ink.fadeTo, 0.5f)
+            } else {
+                if (l.remote) coral else ink.quiet
+            }
 
             r.setTextViewText(R.id.row_num, l.n.ifBlank { "•" })
             sp(r, R.id.row_num, fs * 0.82f)
@@ -305,19 +317,19 @@ object Render {
             r.setTextColor(R.id.row_teacher_right, quietCol)
             sp(r, R.id.row_teacher_right, fs * 0.72f)
             r.setViewVisibility(R.id.row_teacher_right,
-                if (showT == "right" && tStr.isNotEmpty()) View.VISIBLE else View.GONE)
+                if (tchMode == "right" && tStr.isNotEmpty()) View.VISIBLE else View.GONE)
             r.setTextViewText(R.id.row_teacher_under, tStr)
             r.setTextColor(R.id.row_teacher_under, quietCol)
             sp(r, R.id.row_teacher_under, fs * 0.72f)
             r.setViewVisibility(R.id.row_teacher_under,
-                if (showT == "under" && tStr.isNotEmpty()) View.VISIBLE else View.GONE)
+                if (tchMode == "under" && tStr.isNotEmpty()) View.VISIBLE else View.GONE)
 
             r.setViewVisibility(R.id.row_remote, if (l.remote) View.VISIBLE else View.GONE)
             if (l.remote) sp(r, R.id.row_remote, fs * 0.6f)
 
             val metaTxt = when {
                 l.remote -> "дистант"
-                showR && l.rooms.size == 1 -> "каб. " + l.rooms[0]
+                showRooms && l.rooms.size == 1 -> "каб. " + l.rooms[0]
                 else -> ""
             }
             if (metaTxt.isNotEmpty()) {
@@ -333,8 +345,8 @@ object Render {
                 r.setViewVisibility(R.id.row_chips, View.VISIBLE)
                 r.setTextViewText(R.id.chip_one, "1 · " + (l.rooms.getOrNull(0) ?: ""))
                 r.setTextViewText(R.id.chip_two, "2 · " + (l.rooms.getOrNull(1) ?: ""))
-                r.setTextColor(R.id.chip_one, tone(peri))
-                r.setTextColor(R.id.chip_two, tone(accent))
+                r.setTextColor(R.id.chip_one, if (faded) mix(PERI, ink.fadeTo, 0.5f) else peri)
+                r.setTextColor(R.id.chip_two, if (faded) mix(ACCENT, ink.fadeTo, 0.5f) else accent)
                 sp(r, R.id.chip_one, fs * 0.62f)
                 sp(r, R.id.chip_two, fs * 0.62f)
             } else {

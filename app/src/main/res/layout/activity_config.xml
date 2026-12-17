@@ -87,12 +87,20 @@
         </LinearLayout>
         <SeekBar android:id="@+id/cfg_hour" style="@style/Slider" />
 
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:orientation="horizontal">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:orientation="horizontal">
             <Button android:id="@+id/cfg_save" style="@style/PrimaryButton" android:layout_width="0dp" android:layout_weight="1" android:text="Сохранить" />
             <Button android:id="@+id/cfg_refresh" style="@style/GhostButton" android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="8dp" android:text="Обновить" />
         </LinearLayout>
 
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
             <Button android:id="@+id/cfg_reset" style="@style/GhostButton" android:layout_width="0dp" android:layout_weight="1" android:text="Утверждённый вид" />
             <Button android:id="@+id/cfg_done" style="@style/GhostButton" android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="8dp" android:text="Готово" />
         </LinearLayout>

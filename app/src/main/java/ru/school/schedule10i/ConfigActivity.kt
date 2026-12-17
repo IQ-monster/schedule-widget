@@ -48,7 +48,7 @@ class ConfigActivity : Activity() {
         spinner(R.id.cfg_tint, Repo.K_TINT, listOf("dark", "light", "violet", "magenta"),
             listOf("Слива — утверждённый", "Светлое стекло", "Виолетовое стекло", "Маджента"), Repo.tint(this))
         spinner(R.id.cfg_now, Repo.K_NOW, listOf("off", "bar"),
-            listOf("Выключена — утверждено", "Одна строка"), Repo.now(this))
+            listOf("Выключена — утверждено", "Одна строка"), Repo.nowMode(this))
         spinner(R.id.cfg_tch, Repo.K_TCH, listOf("right", "under", "off"),
             listOf("Справа от урока", "Под уроком", "Скрыть"), Repo.tch(this))
         spinner(R.id.cfg_num, Repo.K_NUM, listOf("soft", "circle", "grad", "bare"),
@@ -92,17 +92,22 @@ class ConfigActivity : Activity() {
         val roomsSw = findViewById<Switch>(R.id.cfg_rooms)
         roomsSw.isChecked = Repo.rooms(this)
         roomsSw.setOnCheckedChangeListener { _, v ->
-            p.edit().putBoolean(Repo.K_ROOMS, v).apply(); Render.renderAll(this)
+            p.edit().putBoolean(Repo.K_ROOMS, v).apply()
+            Render.renderAll(this)
         }
         val pastSw = findViewById<Switch>(R.id.cfg_past)
         pastSw.isChecked = Repo.dimPast(this)
         pastSw.setOnCheckedChangeListener { _, v ->
-            p.edit().putBoolean(Repo.K_PAST, v).apply(); Render.renderAll(this)
+            p.edit().putBoolean(Repo.K_PAST, v).apply()
+            Render.renderAll(this)
         }
 
-        val url = findViewById<EditText>(R.id.cfg_url); url.setText(Repo.url(this))
-        val cls = findViewById<EditText>(R.id.cfg_class); cls.setText(Repo.myClass(this))
-        val ovr = findViewById<EditText>(R.id.cfg_ovr); ovr.setText(Repo.ovr(this))
+        val url = findViewById<EditText>(R.id.cfg_url)
+        url.setText(Repo.url(this))
+        val cls = findViewById<EditText>(R.id.cfg_class)
+        cls.setText(Repo.myClass(this))
+        val ovr = findViewById<EditText>(R.id.cfg_ovr)
+        ovr.setText(Repo.ovr(this))
 
         val status = findViewById<TextView>(R.id.cfg_status)
         status.text = Repo.stampText(this)
@@ -123,10 +128,14 @@ class ConfigActivity : Activity() {
         findViewById<Button>(R.id.cfg_refresh).setOnClickListener { refresh(status) }
         findViewById<Button>(R.id.cfg_reset).setOnClickListener {
             p.edit()
-                .putString(Repo.K_TINT, "dark").putInt(Repo.K_FS, 15)
-                .putString(Repo.K_NOW, "off").putString(Repo.K_TCH, "right")
-                .putString(Repo.K_NUM, "soft").putString(Repo.K_DIV, "none")
-                .putString(Repo.K_CUR, "glow").putBoolean(Repo.K_ROOMS, true)
+                .putString(Repo.K_TINT, "dark")
+                .putInt(Repo.K_FS, 15)
+                .putString(Repo.K_NOW, "off")
+                .putString(Repo.K_TCH, "right")
+                .putString(Repo.K_NUM, "soft")
+                .putString(Repo.K_DIV, "none")
+                .putString(Repo.K_CUR, "glow")
+                .putBoolean(Repo.K_ROOMS, true)
                 .putBoolean(Repo.K_PAST, true)
                 .apply()
             Render.renderAll(this)
@@ -180,14 +189,14 @@ class ConfigActivity : Activity() {
         try {
             val ids = ScheduleWidget.ids(this)
             sb.append("виджетов на столе: ").append(ids.size).append("\n")
-            if (ids.isEmpty()) sb.append("ВАЖНО: виджет не добавлен — добавь его на рабочий стол\n")
+            if (ids.isEmpty()) sb.append("ВАЖНО: виджет не добавлен на рабочий стол\n")
         } catch (t: Throwable) {
             sb.append("FAIL ids: ").append(t.message ?: "").append("\n")
         }
 
-        sb.append(if (fails == 0) "итог: всё разворачивается" else "итог: проблем — $fails")
+        sb.append(if (fails == 0) "итог: всё разворачивается" else "итог: проблем — " + fails)
         report.text = sb.toString()
-        toast(if (fails == 0) "Проверка пройдена" else "Найдены проблемы: $fails")
+        toast(if (fails == 0) "Проверка пройдена" else "Найдены проблемы: " + fails)
     }
 
     private fun refresh(status: TextView) {
@@ -202,5 +211,7 @@ class ConfigActivity : Activity() {
         }.start()
     }
 
-    private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
+    private fun toast(s: String) {
+        Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
+    }
 }

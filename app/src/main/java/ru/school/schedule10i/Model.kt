@@ -36,24 +36,18 @@ object Parser {
     private val ROOM = Regex("\\d{3}")
     private val TIME = Regex("(\\d{1,2})[.:](\\d{2})")
     private val SPLIT_SUBJ = Regex("^(англ|информ|комп)", RegexOption.IGNORE_CASE)
-
-    private val REMOTE = Regex("\\(\\s*[ДдDd]\\s*\\)|дистан|(?<=\\s)[Дд]\\s*$", RegexOption.IGNORE_CASE)
-    private val REMOTE_MARK = Regex("\\(\\s*[ДдDd]\\s*\\)|(?<=\\s)[Дд]\\s*$", RegexOption.IGNORE_CASE)
-
-    private fun isRemote(vararg s: String?): Boolean =
-        s.any { it != null && REMOTE.containsMatchIn(it) }
-
-    private fun cleanSubject(s: String): String =
-        s.replace(REMOTE_MARK, "").replace(Regex("\\s+"), " ").trim()
+    private val REMOTE = Regex("\\(\\s*[ДдDd]\\s*\\)|дистан", RegexOption.IGNORE_CASE)
+    private val REMOTE_MARK = Regex("\\(\\s*[ДдDd]\\s*\\)", RegexOption.IGNORE_CASE)
 
     private fun boundary(t: String?): Boolean {
         val s = t ?: return false
         return SHIFT.containsMatchIn(s) || OTHER.containsMatchIn(s) || CLASS_TOKEN.matches(s)
     }
 
-    private fun boundaryLesson(o: JSONObject): Boolean =
-        boundary(o.optString("subject")) || boundary(o.optString("text")) ||
-                boundary(o.optString("number")) || boundary(o.optString("time"))
+    private fun boundaryLesson(o: JSONObject): Boolean {
+        return boundary(o.optString("subject")) || boundary(o.optString("text")) ||
+            boundary(o.optString("number")) || boundary(o.optString("time"))
+    }
 
     private fun cutLessons(arr: JSONArray): List<JSONObject> {
         val out = ArrayList<JSONObject>()
@@ -64,7 +58,8 @@ object Parser {
             val n = o.optString("number").trim().toIntOrNull()
             if (n != null) {
                 if (n == 0) break
-                if (prev != null && n < prev!!) break
+                val p = prev
+                if (p != null && n < p) break
                 prev = n
             }
             out.add(o)
@@ -74,7 +69,10 @@ object Parser {
 
     private fun cutLines(list: List<String>): List<String> {
         val out = ArrayList<String>()
-        for (t in list) { if (boundary(t)) break; out.add(t) }
+        for (t in list) {
+            if (boundary(t)) break
+            out.add(t)
+        }
         return out
     }
 
@@ -110,15 +108,16 @@ object Parser {
         val first = ROOM.find(raw)
         var head = if (first != null) raw.substring(0, first.range.first).trim() else ""
         if (head.isEmpty()) {
-            head = raw.split(" ").firstOrNull { !ROOM.matches(it) } ?: raw.split(" ")[0]
+            val words = raw.split(" ").filter { !ROOM.matches(it) }
+            head = if (words.isNotEmpty()) words[0] else raw.split(" ")[0]
         }
 
         if (raw.contains("/")) {
             val rooms = ArrayList<String>()
             val groups = ArrayList<Group>()
-            raw.split("/").forEach { segIn ->
+            for (segIn in raw.split("/")) {
                 val seg = segIn.trim()
-                if (seg.isEmpty()) return@forEach
+                if (seg.isEmpty()) continue
                 val m = ROOM.find(seg)
                 if (m != null) {
                     val teacher = surname(seg.replace(m.value, " "))
@@ -136,23 +135,23 @@ object Parser {
             if (groups.isNotEmpty()) return Raw(head, rooms, groups)
         }
 
-        val rooms = ROOM.findAll(raw).map { it.value }.distinct().toList()
-        return if (rooms.isNotEmpty()) {
+        val found = ROOM.findAll(raw).map { it.value }.distinct().toList()
+        if (found.isNotEmpty()) {
             var t = raw
-            rooms.forEach { t = t.replace(it, " ") }
+            for (r in found) t = t.replace(r, " ")
             t = cleanTeacher(t.replace(head, " "))
-            Raw(head, rooms, listOf(Group(rooms.joinToString(" / "), t)))
-        } else {
-            val p = raw.split(" ")
-            Raw(p[0], emptyList(), listOf(Group("", surname(p.drop(1).joinToString(" ")))))
+            return Raw(head, found, listOf(Group(found.joinToString(" / "), t)))
         }
+        val parts = raw.split(" ")
+        val rest = if (parts.size > 1) parts.subList(1, parts.size).joinToString(" ") else ""
+        return Raw(parts[0], emptyList(), listOf(Group("", surname(rest))))
     }
 
     private fun overrides(text: String): List<Pair<String, List<String>>> {
         val out = ArrayList<Pair<String, List<String>>>()
-        text.split(Regex("[,;\\n]+")).forEach { chunk ->
+        for (chunk in text.split(Regex("[,;\\n]+"))) {
             val p = chunk.split("=")
-            if (p.size < 2) return@forEach
+            if (p.size < 2) continue
             val key = p[0].trim().lowercase()
             val rooms = ROOM.findAll(p[1]).map { it.value }.toList()
             if (key.isNotEmpty() && rooms.size >= 2) out.add(Pair(key, rooms))
@@ -160,13 +159,12 @@ object Parser {
         return out
     }
 
-    private fun build(o: JSONObject, myClass: String, ovr: String): Lesson {
+    private fun build(o: JSONObject, ovr: String): Lesson {
         val raw = o.optString("raw").ifBlank { o.optString("text") }
         val p = parseRaw(raw)
         var subject = p.subject.ifBlank { o.optString("subject") }
-
-        val remote = isRemote(subject, raw, o.optString("subject"))
-        subject = cleanSubject(subject)
+        val remote = REMOTE.containsMatchIn(subject) || REMOTE.containsMatchIn(raw)
+        subject = REMOTE_MARK.replace(subject, "").replace(Regex("\\s+"), " ").trim()
 
         val rooms = p.rooms.toMutableList()
         var groups = p.groups.toMutableList()
@@ -175,50 +173,61 @@ object Parser {
         if (rooms.size < 2 && fieldRoom.isNotBlank() && !rooms.contains(fieldRoom)) rooms.add(0, fieldRoom)
         if (rooms.isEmpty() && fieldRoom.isNotBlank()) rooms.add(fieldRoom)
         if (groups.isEmpty() && o.optString("teacher").isNotBlank()) {
-            groups.add(Group(rooms.firstOrNull() ?: "", surname(o.optString("teacher"))))
+            groups.add(Group(if (rooms.isNotEmpty()) rooms[0] else "", surname(o.optString("teacher"))))
         }
 
         if (!remote && rooms.size < 2 && SPLIT_SUBJ.containsMatchIn(subject)) {
             for ((key, r) in overrides(ovr)) {
                 if (subject.lowercase().contains(key)) {
-                    val src = groups.firstOrNull()?.teacher ?: surname(o.optString("teacher"))
+                    val src = if (groups.isNotEmpty()) groups[0].teacher else surname(o.optString("teacher"))
                     val names = src.split("/").map { cleanTeacher(it) }
-                    rooms.clear(); rooms.addAll(r)
-                    groups = r.mapIndexed { k, room -> Group(room, names.getOrElse(k) { "" }) }.toMutableList()
+                    rooms.clear()
+                    rooms.addAll(r)
+                    groups = ArrayList()
+                    for (k in r.indices) {
+                        groups.add(Group(r[k], if (k < names.size) names[k] else ""))
+                    }
                     break
                 }
             }
         }
         if (groups.size < 2 && rooms.size > 1) {
-            val src = groups.firstOrNull()?.teacher ?: ""
+            val src = if (groups.isNotEmpty()) groups[0].teacher else ""
             val names = src.split("/").map { cleanTeacher(it) }
-            groups = rooms.mapIndexed { k, room -> Group(room, names.getOrElse(k) { "" }) }.toMutableList()
+            groups = ArrayList()
+            for (k in rooms.indices) {
+                groups.add(Group(rooms[k], if (k < names.size) names[k] else ""))
+            }
         }
         if (remote) {
             rooms.clear()
             if (groups.isEmpty()) groups.add(Group("", surname(o.optString("teacher"))))
         }
         if (subject.isBlank()) subject = "урок"
-        val (a, b) = range(o.optString("time"))
+
+        val rg = range(o.optString("time"))
         return Lesson(
             n = o.optString("number").trim(),
             subject = subject,
             rooms = rooms.toList(),
             groups = groups.toList(),
             time = o.optString("time"),
-            start = a, end = b,
+            start = rg.first,
+            end = rg.second,
             remote = remote
         )
     }
 
-    private fun fromLessons(arr: JSONArray, header: String, we: Boolean, tm: Boolean, msg: String,
-                            myClass: String, ovr: String): Day {
-        val list = cutLessons(arr)
-            .filter { o ->
-                val c = o.optString("class")
-                c.isBlank() || c.replace(Regex("\\s+"), " ") == myClass
-            }
-            .map { build(it, myClass, ovr) }
+    private fun fromLessons(
+        arr: JSONArray, header: String, we: Boolean, tm: Boolean,
+        msg: String, myClass: String, ovr: String
+    ): Day {
+        val list = ArrayList<Lesson>()
+        for (o in cutLessons(arr)) {
+            val cls = o.optString("class")
+            if (cls.isNotBlank() && cls.replace(Regex("\\s+"), " ") != myClass) continue
+            list.add(build(o, ovr))
+        }
         return Day(header, we, tm, msg, list, emptyList())
     }
 
@@ -239,8 +248,10 @@ object Parser {
                         for (i in 0 until arr.length()) {
                             val c = arr.optJSONObject(i) ?: continue
                             if (c.optString("name").replace(Regex("\\s+"), " ") == myClass) {
-                                return fromLessons(c.optJSONArray("lessons") ?: JSONArray(),
-                                    c.optString("date"), false, false, "", myClass, ovr)
+                                return fromLessons(
+                                    c.optJSONArray("lessons") ?: JSONArray(),
+                                    c.optString("date"), false, false, "", myClass, ovr
+                                )
                             }
                         }
                         return Day("", false, false, "", emptyList(), emptyList())
@@ -249,9 +260,9 @@ object Parser {
                 val raw = ArrayList<String>()
                 for (i in 0 until arr.length()) {
                     val o = arr.optJSONObject(i)
-                    raw.add(o?.optString("text") ?: arr.optString(i))
+                    raw.add(if (o != null) o.optString("text") else arr.optString(i))
                 }
-                val head = raw.firstOrNull() ?: ""
+                val head = if (raw.isNotEmpty()) raw[0] else ""
                 return Day(head, false, false, "", emptyList(), cutLines(raw.drop(1)))
             }
 
@@ -262,8 +273,10 @@ object Parser {
                 for (i in 0 until arr.length()) {
                     val c = arr.optJSONObject(i) ?: continue
                     if (c.optString("name").replace(Regex("\\s+"), " ") == myClass) {
-                        return fromLessons(c.optJSONArray("lessons") ?: JSONArray(), o.optString("date"),
-                            flag(o, "is_weekend"), flag(o, "is_tomorrow"), o.optString("message"), myClass, ovr)
+                        return fromLessons(
+                            c.optJSONArray("lessons") ?: JSONArray(), o.optString("date"),
+                            flag(o, "is_weekend"), flag(o, "is_tomorrow"), o.optString("message"), myClass, ovr
+                        )
                     }
                 }
             }
@@ -272,32 +285,40 @@ object Parser {
                 val raw = ArrayList<String>()
                 for (i in 0 until arr.length()) {
                     val r = arr.optJSONObject(i)
-                    raw.add(r?.optString("text") ?: arr.optString(i))
+                    raw.add(if (r != null) r.optString("text") else arr.optString(i))
                 }
-                return Day(raw.firstOrNull() ?: "", flag(o, "is_weekend"), flag(o, "is_tomorrow"),
-                    o.optString("message"), emptyList(), cutLines(raw.drop(1)))
+                val head = if (raw.isNotEmpty()) raw[0] else ""
+                return Day(
+                    head, flag(o, "is_weekend"), flag(o, "is_tomorrow"),
+                    o.optString("message"), emptyList(), cutLines(raw.drop(1))
+                )
             }
             if (o.has("lessons")) {
-                return fromLessons(o.optJSONArray("lessons") ?: JSONArray(), o.optString("date"),
-                    flag(o, "is_weekend"), flag(o, "is_tomorrow"), o.optString("message"), myClass, ovr)
+                return fromLessons(
+                    o.optJSONArray("lessons") ?: JSONArray(), o.optString("date"),
+                    flag(o, "is_weekend"), flag(o, "is_tomorrow"), o.optString("message"), myClass, ovr
+                )
             }
             if (o.has("lesson_1_subject")) {
                 val arr = JSONArray()
                 var i = 1
-                while (o.has("lesson_${i}_subject")) {
+                while (o.has("lesson_" + i + "_subject")) {
                     val l = JSONObject()
-                    l.put("number", o.optString("lesson_${i}_number"))
-                    l.put("subject", o.optString("lesson_${i}_subject"))
-                    l.put("room", o.optString("lesson_${i}_room"))
-                    l.put("teacher", o.optString("lesson_${i}_teacher"))
-                    l.put("raw", o.optString("lesson_${i}_raw"))
-                    l.put("time", o.optString("lesson_${i}_time"))
-                    arr.put(l); i++
+                    l.put("number", o.optString("lesson_" + i + "_number"))
+                    l.put("subject", o.optString("lesson_" + i + "_subject"))
+                    l.put("room", o.optString("lesson_" + i + "_room"))
+                    l.put("teacher", o.optString("lesson_" + i + "_teacher"))
+                    l.put("raw", o.optString("lesson_" + i + "_raw"))
+                    l.put("time", o.optString("lesson_" + i + "_time"))
+                    arr.put(l)
+                    i++
                 }
-                return fromLessons(arr, o.optString("date"), flag(o, "is_weekend"),
-                    flag(o, "is_tomorrow"), o.optString("message"), myClass, ovr)
+                return fromLessons(
+                    arr, o.optString("date"), flag(o, "is_weekend"),
+                    flag(o, "is_tomorrow"), o.optString("message"), myClass, ovr
+                )
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
             return null
         }
         return null
