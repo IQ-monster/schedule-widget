@@ -3,28 +3,38 @@
     android:id="@+id/row_root"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:paddingLeft="6dp"
-    android:paddingRight="6dp"
-    android:paddingTop="5dp"
-    android:paddingBottom="5dp">
+    android:orientation="vertical">
 
     <LinearLayout
+        android:id="@+id/row_inner"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:gravity="center_vertical">
+        android:gravity="center_vertical"
+        android:paddingLeft="6dp"
+        android:paddingRight="6dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp">
+
+        <View
+            android:id="@+id/row_cur_bar"
+            android:layout_width="3dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="6dp"
+            android:background="#000000"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/row_num"
             android:layout_width="26dp"
             android:layout_height="26dp"
             android:gravity="center"
-            android:background="@drawable/badge_light"
+            android:background="@drawable/badge_square"
             android:text="1"
             android:textSize="12sp"
             android:textStyle="bold"
-            android:textColor="#241A3D" />
+            android:fontFamily="monospace"
+            android:textColor="#FFFFFF" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -40,23 +50,50 @@
                 android:gravity="center_vertical">
 
                 <TextView
-                    android:id="@+id/row_subject"
+                    android:id="@+id/row_subj_sans"
                     android:layout_width="0dp"
                     android:layout_weight="1"
                     android:layout_height="wrap_content"
                     android:text="урок"
                     android:textSize="14sp"
                     android:textStyle="bold"
+                    android:fontFamily="sans-serif"
                     android:maxLines="1"
                     android:ellipsize="end"
-                    android:textColor="#241A3D" />
+                    android:textColor="#000000" />
+
+                <TextView
+                    android:id="@+id/row_subj_mono"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="wrap_content"
+                    android:text="урок"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:fontFamily="monospace"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:textColor="#000000"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/row_teacher_right"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:text=""
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:fontFamily="sans-serif"
+                    android:maxLines="1"
+                    android:textColor="#4A4A4A" />
 
                 <TextView
                     android:id="@+id/row_remote"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="5dp"
-                    android:background="@drawable/chip_remote"
+                    android:background="@drawable/chip_s"
                     android:paddingLeft="6dp"
                     android:paddingRight="6dp"
                     android:paddingTop="1dp"
@@ -64,21 +101,22 @@
                     android:text="Д"
                     android:textSize="9sp"
                     android:textStyle="bold"
-                    android:textColor="#E11D48"
+                    android:fontFamily="monospace"
+                    android:textColor="#FFFFFF"
                     android:visibility="gone" />
-
-                <TextView
-                    android:id="@+id/row_teacher"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:text=""
-                    android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:maxLines="1"
-                    android:ellipsize="end"
-                    android:textColor="#6D28D9" />
             </LinearLayout>
+
+            <TextView
+                android:id="@+id/row_teacher_under"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text=""
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:fontFamily="sans-serif"
+                android:maxLines="1"
+                android:textColor="#4A4A4A"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/row_meta"
@@ -87,8 +125,9 @@
                 android:text=""
                 android:textSize="10sp"
                 android:textStyle="bold"
+                android:fontFamily="sans-serif"
                 android:maxLines="1"
-                android:textColor="#6B5A8E" />
+                android:textColor="#4A4A4A" />
 
             <LinearLayout
                 android:id="@+id/row_chips"
@@ -102,7 +141,7 @@
                     android:id="@+id/chip_one"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/chip1_light"
+                    android:background="@drawable/chip_o"
                     android:paddingLeft="8dp"
                     android:paddingRight="8dp"
                     android:paddingTop="2dp"
@@ -110,15 +149,15 @@
                     android:text="1 · 206"
                     android:textSize="10sp"
                     android:textStyle="bold"
-                    android:maxLines="1"
-                    android:textColor="#0891B2" />
+                    android:fontFamily="monospace"
+                    android:textColor="#000000" />
 
                 <TextView
                     android:id="@+id/chip_two"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="5dp"
-                    android:background="@drawable/chip2_light"
+                    android:background="@drawable/chip_o"
                     android:paddingLeft="8dp"
                     android:paddingRight="8dp"
                     android:paddingTop="2dp"
@@ -126,8 +165,8 @@
                     android:text="2 · 204"
                     android:textSize="10sp"
                     android:textStyle="bold"
-                    android:maxLines="1"
-                    android:textColor="#A16207" />
+                    android:fontFamily="monospace"
+                    android:textColor="#000000" />
             </LinearLayout>
         </LinearLayout>
 
@@ -138,9 +177,9 @@
             android:layout_marginStart="8dp"
             android:text="8.00-8.40"
             android:textSize="10sp"
-            android:textStyle="bold"
+            android:fontFamily="monospace"
             android:maxLines="1"
-            android:textColor="#6B5A8E" />
+            android:textColor="#8A8A8A" />
     </LinearLayout>
 
     <ProgressBar
@@ -149,9 +188,25 @@
         android:layout_width="match_parent"
         android:layout_height="3dp"
         android:layout_marginStart="35dp"
-        android:layout_marginTop="3dp"
+        android:layout_marginTop="2dp"
         android:max="100"
         android:progress="0"
-        android:progressDrawable="@drawable/progress_bar"
+        android:progressDrawable="@drawable/prog"
+        android:visibility="gone" />
+
+    <View
+        android:id="@+id/row_div_line"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginStart="35dp"
+        android:background="#DCDCDC"
+        android:visibility="gone" />
+
+    <View
+        android:id="@+id/row_div_dot"
+        android:layout_width="match_parent"
+        android:layout_height="2dp"
+        android:layout_marginStart="35dp"
+        android:background="@drawable/div_dot"
         android:visibility="gone" />
 </LinearLayout>
