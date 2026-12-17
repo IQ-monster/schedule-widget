@@ -15,29 +15,49 @@ object Render {
     private fun hex(c: Int) = String.format("#%06X", 0xFFFFFF and c)
 
     private fun mix(a: String, b: String, t: Float): Int {
-        val ca = Color.parseColor(a); val cb = Color.parseColor(b)
+        val ca = Color.parseColor(a)
+        val cb = Color.parseColor(b)
         fun ch(sh: Int): Int {
-            val x = (ca shr sh) and 0xFF; val y = (cb shr sh) and 0xFF
+            val x = (ca shr sh) and 0xFF
+            val y = (cb shr sh) and 0xFF
             return Math.round(x + (y - x) * t)
         }
         return Color.rgb(ch(16), ch(8), ch(0))
     }
 
-    private class Pal(val bg: Int, val ink: Int, val muted: Int, val dim: Int, val hair: Int)
+    private class Pal(
+        val bg: Int,
+        val ink: Int,
+        val muted: Int,
+        val dim: Int,
+        val hair: Int
+    )
 
     private fun pal(theme: String, tone: Int): Pal {
         val light = theme != "coal"
         val t = tone / 100f
         val bg = if (light) mix("#FFFFFF", "#000000", t) else mix("#000000", "#FFFFFF", t * 0.7f)
         val ink = if (light) Color.parseColor("#000000") else Color.parseColor("#FFFFFF")
-        val bs = hex(bg); val is = hex(ink)
-        return Pal(bg, ink, mix(bs, is, 0.66f), mix(bs, is, 0.45f), mix(bs, is, 0.16f))
+        val bgHex = hex(bg)
+        val inkHex = hex(ink)
+        return Pal(
+            bg,
+            ink,
+            mix(bgHex, inkHex, 0.66f),
+            mix(bgHex, inkHex, 0.45f),
+            mix(bgHex, inkHex, 0.16f)
+        )
     }
 
-    private fun rb(r: Int) = when { r <= 3 -> 0; r <= 12 -> 8; else -> 18 }
+    private fun rb(r: Int) = when {
+        r <= 3 -> 0
+        r <= 12 -> 8
+        else -> 18
+    }
 
     private fun card(th: String, r: Int, sh: String): Int {
-        val d = th == "coal"; val b = rb(r)
+        val d = th == "coal"
+        val b = rb(r)
         return when {
             sh == "soft" && b == 0 -> if (d) R.drawable.card_d0s else R.drawable.card_l0s
             sh == "soft" && b == 8 -> if (d) R.drawable.card_d8s else R.drawable.card_l8s
@@ -83,38 +103,55 @@ object Render {
 
     private fun actPi(c: Context) = PendingIntent.getActivity(
         c, 11, Intent(c, ConfigActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
 
     private fun refPi(c: Context) = PendingIntent.getBroadcast(
         c, 7, Intent(c, ScheduleWidget::class.java).setAction(ScheduleWidget.ACTION_REFRESH),
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
 
     fun render(c: Context, mgr: AppWidgetManager, id: Int) {
         val v = RemoteViews(c.packageName, R.layout.widget)
         val th = Repo.theme(c)
         val P = pal(th, Repo.tone(c))
         val day = Repo.load(c)
-        val showT = Repo.teachers(c); val showR = Repo.rooms(c); val sep = Repo.sep(c)
-        val pastMode = Repo.past(c); val nowMode = Repo.nowMode(c)
-        val font = Repo.font(c); val fs = Repo.fs(c).toFloat()
-        val head = Repo.head(c); val dens = Repo.dens(c); val div = Repo.div(c)
-        val num = Repo.num(c); val tch = Repo.tch(c); val rem = Repo.rem(c); val cur = Repo.cur(c)
+        val showT = Repo.teachers(c)
+        val showR = Repo.rooms(c)
+        val sep = Repo.sep(c)
+        val pastMode = Repo.past(c)
+        val nowMode = Repo.nowMode(c)
+        val font = Repo.font(c)
+        val fs = Repo.fs(c).toFloat()
+        val head = Repo.head(c)
+        val dens = Repo.dens(c)
+        val div = Repo.div(c)
+        val num = Repo.num(c)
+        val tch = Repo.tch(c)
+        val rem = Repo.rem(c)
+        val cur = Repo.cur(c)
         val mono = font == "mono"
         val rowLay = rowLayout(dens)
 
         v.setInt(R.id.widget_root, "setBackgroundResource", card(th, Repo.radius(c), Repo.shadow(c)))
         v.setInt(R.id.now_bar, "setBackgroundResource", nowBg(th, Repo.radius(c)))
         v.setInt(R.id.now_box, "setBackgroundResource", nowBg(th, Repo.radius(c)))
-        v.setTextColor(R.id.class_sans, P.ink); v.setTextColor(R.id.class_mono, P.ink)
-        v.setTextColor(R.id.date_text, P.muted); v.setTextColor(R.id.tag_text, P.dim)
-        v.setTextColor(R.id.btn_refresh, P.ink); v.setTextColor(R.id.btn_gear, P.ink)
+        v.setTextColor(R.id.class_sans, P.ink)
+        v.setTextColor(R.id.class_mono, P.ink)
+        v.setTextColor(R.id.date_text, P.muted)
+        v.setTextColor(R.id.tag_text, P.dim)
+        v.setTextColor(R.id.btn_refresh, P.ink)
+        v.setTextColor(R.id.btn_gear, P.ink)
         v.setTextColor(R.id.foot_text, P.dim)
         v.setOnClickPendingIntent(R.id.btn_refresh, refPi(c))
         v.setOnClickPendingIntent(R.id.btn_gear, actPi(c))
         v.setOnClickPendingIntent(R.id.widget_root, refPi(c))
         v.setTextViewText(R.id.foot_text, Repo.stampText(c))
-        sp(v, R.id.class_sans, fs * 1.06f); sp(v, R.id.class_mono, fs * 1.06f)
-        sp(v, R.id.date_text, fs * 0.76f); sp(v, R.id.tag_text, fs * 0.6f); sp(v, R.id.foot_text, fs * 0.64f)
+        sp(v, R.id.class_sans, fs * 1.06f)
+        sp(v, R.id.class_mono, fs * 1.06f)
+        sp(v, R.id.date_text, fs * 0.76f)
+        sp(v, R.id.tag_text, fs * 0.6f)
+        sp(v, R.id.foot_text, fs * 0.64f)
         v.removeAllViews(R.id.rows_box)
         v.setViewVisibility(R.id.now_bar, View.GONE)
         v.setViewVisibility(R.id.now_box, View.GONE)
@@ -125,16 +162,19 @@ object Render {
             if (nowMode != "off") {
                 v.setViewVisibility(R.id.now_bar, View.VISIBLE)
                 v.setTextViewText(R.id.bar_text, "Нажми ⟳, чтобы загрузить расписание")
-                v.setTextColor(R.id.bar_text, P.ink); sp(v, R.id.bar_text, fs * 0.78f)
+                v.setTextColor(R.id.bar_text, P.ink)
+                sp(v, R.id.bar_text, fs * 0.78f)
                 v.setViewVisibility(R.id.bar_progress, View.GONE)
             }
-            mgr.updateAppWidget(id, v); return
+            mgr.updateAppWidget(id, v)
+            return
         }
 
         val today = Repo.now().toLocalDate()
         val target = Repo.resolveDate(c, day)
         val future = target.isAfter(today)
         val now = Repo.nowMinutes()
+
         v.setTextViewText(R.id.date_text, Repo.dateLabel(target))
         v.setTextViewText(R.id.tag_text, Repo.tagFor(c, target, day.weekend))
         v.setTextViewText(R.id.class_sans, Repo.myClass(c))
@@ -147,10 +187,12 @@ object Render {
             if (nowMode != "off") {
                 v.setViewVisibility(R.id.now_bar, View.VISIBLE)
                 v.setTextViewText(R.id.bar_text, day.message.ifBlank { "Выходной — уроков нет" })
-                v.setTextColor(R.id.bar_text, P.ink); sp(v, R.id.bar_text, fs * 0.78f)
+                v.setTextColor(R.id.bar_text, P.ink)
+                sp(v, R.id.bar_text, fs * 0.78f)
                 v.setViewVisibility(R.id.bar_progress, View.GONE)
             }
-            mgr.updateAppWidget(id, v); return
+            mgr.updateAppWidget(id, v)
+            return
         }
 
         val lessons = day.lessons
@@ -159,14 +201,17 @@ object Render {
             if (nowMode != "off") {
                 v.setViewVisibility(R.id.now_bar, View.VISIBLE)
                 v.setTextViewText(R.id.bar_text, day.header.ifBlank { "Расписание" })
-                v.setTextColor(R.id.bar_text, P.ink); sp(v, R.id.bar_text, fs * 0.78f)
+                v.setTextColor(R.id.bar_text, P.ink)
+                sp(v, R.id.bar_text, fs * 0.78f)
                 v.setViewVisibility(R.id.bar_progress, View.GONE)
             }
             day.lines.forEach { t ->
                 val r = RemoteViews(c.packageName, rowLay)
-                r.setTextViewText(R.id.row_num, "•"); r.setTextColor(R.id.row_num, P.ink)
+                r.setTextViewText(R.id.row_num, "•")
+                r.setTextColor(R.id.row_num, P.ink)
                 r.setInt(R.id.row_num, "setBackgroundResource", R.drawable.transparent)
-                r.setTextViewText(R.id.row_subj_sans, t); r.setTextColor(R.id.row_subj_sans, P.ink)
+                r.setTextViewText(R.id.row_subj_sans, t)
+                r.setTextColor(R.id.row_subj_sans, P.ink)
                 sp(r, R.id.row_subj_sans, fs)
                 r.setViewVisibility(R.id.row_subj_sans, View.VISIBLE)
                 r.setViewVisibility(R.id.row_subj_mono, View.GONE)
@@ -182,103 +227,139 @@ object Render {
                 r.setViewVisibility(R.id.row_div_dot, View.GONE)
                 v.addView(R.id.rows_box, r)
             }
-            mgr.updateAppWidget(id, v); return
+            mgr.updateAppWidget(id, v)
+            return
         }
 
-        var curIdx = -1; var nextIdx = -1
+        var curIdx = -1
+        var nextIdx = -1
         if (!future) {
             for (i in lessons.indices) {
                 val l = lessons[i]
-                if (l.start >= 0 && l.end >= 0 && now >= l.start && now < l.end) { curIdx = i; break }
+                if (l.start >= 0 && l.end >= 0 && now >= l.start && now < l.end) {
+                    curIdx = i
+                    break
+                }
                 if (l.start >= 0 && now < l.start && nextIdx < 0) nextIdx = i
             }
-        } else if (lessons.isNotEmpty()) nextIdx = 0
+        } else if (lessons.isNotEmpty()) {
+            nextIdx = 0
+        }
 
-        val focus = when {
+        val focus: Lesson? = when {
             curIdx >= 0 -> lessons[curIdx]
             nextIdx >= 0 -> lessons[nextIdx]
             else -> null
         }
-        fun roomsOf(l: Lesson) =
-            if (l.remote) "дистант"
-            else if (l.rooms.isNotEmpty()) "каб. " + l.rooms.joinToString(sep)
-            else ""
+
+        fun roomsOf(l: Lesson): String = when {
+            l.remote -> "дистант"
+            l.rooms.isNotEmpty() -> "каб. " + l.rooms.joinToString(sep)
+            else -> ""
+        }
 
         if (nowMode == "bar") {
             v.setViewVisibility(R.id.now_bar, View.VISIBLE)
-            val txt = when {
-                focus == null -> "Уроки закончились  ·  можно отдыхать"
-                curIdx >= 0 -> "СЕЙЧАС  ·  " + focus.subject +
-                    (if (showR && roomsOf(focus).isNotEmpty()) "  ·  " + roomsOf(focus) else "") +
-                    "  ·  ещё " + (focus.end - now) + " мин"
-                future -> (if (target == today.plusDays(1)) "ЗАВТРА" else Repo.weekdayUpper(target)) +
-                    "  ·  1. " + focus.subject +
-                    (if (showR && roomsOf(focus).isNotEmpty()) "  ·  " + roomsOf(focus) else "") +
-                    "  ·  " + focus.time.split("-")[0]
-                else -> "ДАЛЕЕ  ·  " + focus.subject +
-                    (if (showR && roomsOf(focus).isNotEmpty()) "  ·  " + roomsOf(focus) else "") +
-                    "  ·  через " + (focus.start - now) + " мин"
+            val f = focus
+            val txt: String
+            if (f == null) {
+                txt = "Уроки закончились  ·  можно отдыхать"
+            } else {
+                val rooms = roomsOf(f)
+                val roomPart = if (showR && rooms.isNotEmpty()) "  ·  $rooms" else ""
+                txt = when {
+                    curIdx >= 0 -> "СЕЙЧАС  ·  " + f.subject + roomPart +
+                        "  ·  ещё " + (f.end - now) + " мин"
+                    future -> (if (target == today.plusDays(1)) "ЗАВТРА" else Repo.weekdayUpper(target)) +
+                        "  ·  1. " + f.subject + roomPart + "  ·  " + f.time.split("-")[0]
+                    else -> "ДАЛЕЕ  ·  " + f.subject + roomPart +
+                        "  ·  через " + (f.start - now) + " мин"
+                }
             }
             v.setTextViewText(R.id.bar_text, txt)
-            v.setTextColor(R.id.bar_text, P.ink); sp(v, R.id.bar_text, fs * 0.78f)
-            if (curIdx >= 0 && focus != null && focus.end > focus.start) {
+            v.setTextColor(R.id.bar_text, P.ink)
+            sp(v, R.id.bar_text, fs * 0.78f)
+            if (curIdx >= 0 && f != null && f.end > f.start) {
                 v.setViewVisibility(R.id.bar_progress, View.VISIBLE)
-                v.setProgressBar(R.id.bar_progress, 100,
-                    ((now - focus.start) * 100 / (focus.end - focus.start)).coerceIn(0, 100), false)
-            } else v.setViewVisibility(R.id.bar_progress, View.GONE)
+                val pct = ((now - f.start) * 100 / (f.end - f.start)).coerceIn(0, 100)
+                v.setProgressBar(R.id.bar_progress, 100, pct, false)
+            } else {
+                v.setViewVisibility(R.id.bar_progress, View.GONE)
+            }
         }
 
         if (nowMode == "full") {
             v.setViewVisibility(R.id.now_box, View.VISIBLE)
-            if (focus != null) {
-                v.setTextViewText(R.id.now_label, when {
+            val f = focus
+            if (f != null) {
+                val label = when {
                     curIdx >= 0 -> "СЕЙЧАС ИДЁТ"
                     future -> if (target == today.plusDays(1)) "ПЕРВЫЙ УРОК ЗАВТРА" else "ПЕРВЫЙ УРОК"
                     else -> "ДАЛЕЕ"
-                })
-                v.setTextColor(R.id.now_label, P.dim); sp(v, R.id.now_label, fs * 0.58f)
-                v.setTextViewText(R.id.now_subj_sans, focus.subject)
-                v.setTextViewText(R.id.now_subj_mono, focus.subject)
-                v.setTextColor(R.id.now_subj_sans, P.ink); v.setTextColor(R.id.now_subj_mono, P.ink)
-                sp(v, R.id.now_subj_sans, fs * 1.28f); sp(v, R.id.now_subj_mono, fs * 1.28f)
+                }
+                v.setTextViewText(R.id.now_label, label)
+                v.setTextColor(R.id.now_label, P.dim)
+                sp(v, R.id.now_label, fs * 0.58f)
+
+                v.setTextViewText(R.id.now_subj_sans, f.subject)
+                v.setTextViewText(R.id.now_subj_mono, f.subject)
+                v.setTextColor(R.id.now_subj_sans, P.ink)
+                v.setTextColor(R.id.now_subj_mono, P.ink)
+                sp(v, R.id.now_subj_sans, fs * 1.28f)
+                sp(v, R.id.now_subj_mono, fs * 1.28f)
                 v.setViewVisibility(R.id.now_subj_sans, if (!mono) View.VISIBLE else View.GONE)
                 v.setViewVisibility(R.id.now_subj_mono, if (mono) View.VISIBLE else View.GONE)
-                v.setTextViewText(R.id.now_teacher, if (showT) focus.names.joinToString(" / ") else "")
-                v.setTextColor(R.id.now_teacher, P.muted); sp(v, R.id.now_teacher, fs * 0.74f)
+
+                v.setTextViewText(R.id.now_teacher, if (showT) f.names.joinToString(" / ") else "")
+                v.setTextColor(R.id.now_teacher, P.muted)
+                sp(v, R.id.now_teacher, fs * 0.74f)
+
                 val meta = StringBuilder()
-                if (showR && roomsOf(focus).isNotEmpty()) meta.append(roomsOf(focus))
-                if (focus.split) meta.append("  ·  2 группы")
+                val rooms = roomsOf(f)
+                if (showR && rooms.isNotEmpty()) meta.append(rooms)
+                if (f.split) meta.append("  ·  2 группы")
                 if (meta.isNotEmpty()) meta.append("  ·  ")
-                meta.append(focus.time)
+                meta.append(f.time)
                 v.setTextViewText(R.id.now_meta, meta.toString())
-                v.setTextColor(R.id.now_meta, P.muted); sp(v, R.id.now_meta, fs * 0.72f)
-                if (curIdx >= 0 && focus.end > focus.start) {
-                    val pct = ((now - focus.start) * 100 / (focus.end - focus.start)).coerceIn(0, 100)
+                v.setTextColor(R.id.now_meta, P.muted)
+                sp(v, R.id.now_meta, fs * 0.72f)
+
+                if (curIdx >= 0 && f.end > f.start) {
+                    val pct = ((now - f.start) * 100 / (f.end - f.start)).coerceIn(0, 100)
                     v.setViewVisibility(R.id.now_progress, View.VISIBLE)
                     v.setProgressBar(R.id.now_progress, 100, pct, false)
-                    v.setTextViewText(R.id.now_count, "до перемены " + (focus.end - now) + " мин · " + pct + "%")
-                    v.setTextColor(R.id.now_count, P.dim); sp(v, R.id.now_count, fs * 0.66f)
+                    v.setTextViewText(R.id.now_count, "до перемены " + (f.end - now) + " мин · " + pct + "%")
+                    v.setTextColor(R.id.now_count, P.dim)
+                    sp(v, R.id.now_count, fs * 0.66f)
                     v.setViewVisibility(R.id.now_count, View.VISIBLE)
                 } else {
                     v.setViewVisibility(R.id.now_progress, View.GONE)
-                    val t2 = if (future) "начало в " + focus.time.split("-")[0]
-                             else if (focus.start >= 0) "через " + (focus.start - now) + " мин" else ""
+                    val t2 = when {
+                        future -> "начало в " + f.time.split("-")[0]
+                        f.start >= 0 -> "через " + (f.start - now) + " мин"
+                        else -> ""
+                    }
                     v.setTextViewText(R.id.now_count, t2)
-                    v.setTextColor(R.id.now_count, P.dim); sp(v, R.id.now_count, fs * 0.66f)
+                    v.setTextColor(R.id.now_count, P.dim)
+                    sp(v, R.id.now_count, fs * 0.66f)
                     v.setViewVisibility(R.id.now_count, if (t2.isEmpty()) View.GONE else View.VISIBLE)
                 }
             } else {
                 v.setTextViewText(R.id.now_label, "СЕГОДНЯ")
-                v.setTextColor(R.id.now_label, P.dim); sp(v, R.id.now_label, fs * 0.58f)
+                v.setTextColor(R.id.now_label, P.dim)
+                sp(v, R.id.now_label, fs * 0.58f)
                 v.setTextViewText(R.id.now_subj_sans, "Уроки закончились")
                 v.setTextViewText(R.id.now_subj_mono, "Уроки закончились")
-                v.setTextColor(R.id.now_subj_sans, P.ink); v.setTextColor(R.id.now_subj_mono, P.ink)
-                sp(v, R.id.now_subj_sans, fs * 1.2f); sp(v, R.id.now_subj_mono, fs * 1.2f)
+                v.setTextColor(R.id.now_subj_sans, P.ink)
+                v.setTextColor(R.id.now_subj_mono, P.ink)
+                sp(v, R.id.now_subj_sans, fs * 1.2f)
+                sp(v, R.id.now_subj_mono, fs * 1.2f)
                 v.setViewVisibility(R.id.now_subj_sans, if (!mono) View.VISIBLE else View.GONE)
                 v.setViewVisibility(R.id.now_subj_mono, if (mono) View.VISIBLE else View.GONE)
                 v.setTextViewText(R.id.now_teacher, "")
                 v.setTextViewText(R.id.now_meta, "можно отдыхать")
-                v.setTextColor(R.id.now_meta, P.dim); sp(v, R.id.now_meta, fs * 0.72f)
+                v.setTextColor(R.id.now_meta, P.dim)
+                sp(v, R.id.now_meta, fs * 0.72f)
                 v.setViewVisibility(R.id.now_progress, View.GONE)
                 v.setViewVisibility(R.id.now_count, View.GONE)
             }
@@ -288,7 +369,8 @@ object Render {
             ?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 200) ?: 200
         if (minH < 130) {
             v.setViewVisibility(R.id.rows_box, View.GONE)
-            mgr.updateAppWidget(id, v); return
+            mgr.updateAppWidget(id, v)
+            return
         }
         v.setViewVisibility(R.id.rows_box, View.VISIBLE)
 
@@ -334,24 +416,29 @@ object Render {
             val subj = l.subject + if (l.split) "  ⑂" else ""
             r.setTextViewText(R.id.row_subj_sans, subj)
             r.setTextViewText(R.id.row_subj_mono, subj)
-            r.setTextColor(R.id.row_subj_sans, fg); r.setTextColor(R.id.row_subj_mono, fg)
-            sp(r, R.id.row_subj_sans, fs); sp(r, R.id.row_subj_mono, fs)
+            r.setTextColor(R.id.row_subj_sans, fg)
+            r.setTextColor(R.id.row_subj_mono, fg)
+            sp(r, R.id.row_subj_sans, fs)
+            sp(r, R.id.row_subj_mono, fs)
             r.setViewVisibility(R.id.row_subj_sans, if (!mono) View.VISIBLE else View.GONE)
             r.setViewVisibility(R.id.row_subj_mono, if (mono) View.VISIBLE else View.GONE)
 
             val tStr = if (showT) l.names.joinToString(" / ") else ""
             r.setTextViewText(R.id.row_teacher_right, tStr)
-            r.setTextColor(R.id.row_teacher_right, fgM); sp(r, R.id.row_teacher_right, fs * 0.72f)
+            r.setTextColor(R.id.row_teacher_right, fgM)
+            sp(r, R.id.row_teacher_right, fs * 0.72f)
             r.setViewVisibility(R.id.row_teacher_right,
                 if (tch == "right" && tStr.isNotEmpty()) View.VISIBLE else View.GONE)
             r.setTextViewText(R.id.row_teacher_under, tStr)
-            r.setTextColor(R.id.row_teacher_under, fgM); sp(r, R.id.row_teacher_under, fs * 0.72f)
+            r.setTextColor(R.id.row_teacher_under, fgM)
+            sp(r, R.id.row_teacher_under, fs * 0.72f)
             r.setViewVisibility(R.id.row_teacher_under,
                 if (tch == "under" && tStr.isNotEmpty()) View.VISIBLE else View.GONE)
 
             if (l.remote) {
                 r.setViewVisibility(R.id.row_remote, View.VISIBLE)
-                r.setTextViewText(R.id.row_remote, "Д"); sp(r, R.id.row_remote, fs * 0.6f)
+                r.setTextViewText(R.id.row_remote, "Д")
+                sp(r, R.id.row_remote, fs * 0.6f)
                 if (rem == "outline") {
                     r.setInt(R.id.row_remote, "setBackgroundResource",
                         if (inverted) R.drawable.chip_o_p else R.drawable.chip_o)
@@ -361,7 +448,9 @@ object Render {
                         if (inverted) R.drawable.chip_s_p else R.drawable.chip_s)
                     r.setTextColor(R.id.row_remote, if (inverted) P.ink else P.bg)
                 }
-            } else r.setViewVisibility(R.id.row_remote, View.GONE)
+            } else {
+                r.setViewVisibility(R.id.row_remote, View.GONE)
+            }
 
             val metaTxt = when {
                 l.remote -> "ДИСТАНТ"
@@ -371,28 +460,38 @@ object Render {
             if (metaTxt.isNotEmpty()) {
                 r.setViewVisibility(R.id.row_meta, View.VISIBLE)
                 r.setTextViewText(R.id.row_meta, metaTxt)
-                r.setTextColor(R.id.row_meta, fgM); sp(r, R.id.row_meta, fs * 0.7f)
-            } else r.setViewVisibility(R.id.row_meta, View.GONE)
+                r.setTextColor(R.id.row_meta, fgM)
+                sp(r, R.id.row_meta, fs * 0.7f)
+            } else {
+                r.setViewVisibility(R.id.row_meta, View.GONE)
+            }
 
             if (l.split) {
                 r.setViewVisibility(R.id.row_chips, View.VISIBLE)
                 r.setTextViewText(R.id.chip_one, "1 · " + (l.rooms.getOrNull(0) ?: ""))
                 r.setTextViewText(R.id.chip_two, "2 · " + (l.rooms.getOrNull(1) ?: ""))
-                sp(r, R.id.chip_one, fs * 0.64f); sp(r, R.id.chip_two, fs * 0.64f)
+                sp(r, R.id.chip_one, fs * 0.64f)
+                sp(r, R.id.chip_two, fs * 0.64f)
                 val chipBg = if (inverted) R.drawable.chip_o_p else R.drawable.chip_o
                 r.setInt(R.id.chip_one, "setBackgroundResource", chipBg)
                 r.setInt(R.id.chip_two, "setBackgroundResource", chipBg)
-                r.setTextColor(R.id.chip_one, fg); r.setTextColor(R.id.chip_two, fg)
-            } else r.setViewVisibility(R.id.row_chips, View.GONE)
+                r.setTextColor(R.id.chip_one, fg)
+                r.setTextColor(R.id.chip_two, fg)
+            } else {
+                r.setViewVisibility(R.id.row_chips, View.GONE)
+            }
 
             r.setTextViewText(R.id.row_time, l.time)
-            r.setTextColor(R.id.row_time, fgD); sp(r, R.id.row_time, fs * 0.72f)
+            r.setTextColor(R.id.row_time, fgD)
+            sp(r, R.id.row_time, fs * 0.72f)
 
             if (isNow && l.end > l.start) {
                 r.setViewVisibility(R.id.row_progress, View.VISIBLE)
-                r.setProgressBar(R.id.row_progress, 100,
-                    ((now - l.start) * 100 / (l.end - l.start)).coerceIn(0, 100), false)
-            } else r.setViewVisibility(R.id.row_progress, View.GONE)
+                val pct = ((now - l.start) * 100 / (l.end - l.start)).coerceIn(0, 100)
+                r.setProgressBar(R.id.row_progress, 100, pct, false)
+            } else {
+                r.setViewVisibility(R.id.row_progress, View.GONE)
+            }
 
             val last = i == lessons.lastIndex
             r.setViewVisibility(R.id.row_div_line, if (div == "line" && !last) View.VISIBLE else View.GONE)
