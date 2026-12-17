@@ -9,11 +9,13 @@ import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.Spinner
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
+import android.widget.RemoteViews
 
 class ConfigActivity : Activity() {
 
@@ -22,11 +24,17 @@ class ConfigActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_config)
-        setResult(RESULT_CANCELED)
 
         widgetId = intent?.extras?.getInt(
             AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID
         ) ?: AppWidgetManager.INVALID_APPWIDGET_ID
+
+        // сразу подтверждаем создание, чтобы лаунчер никогда не держал заглушку
+        if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+            setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
+        } else {
+            setResult(RESULT_OK)
+        }
 
         val p = Repo.prefs(this)
 
@@ -147,6 +155,9 @@ class ConfigActivity : Activity() {
         val status = findViewById<TextView>(R.id.cfg_status)
         status.text = Repo.stampText(this)
 
+        val report = findViewById<TextView>(R.id.cfg_report)
+        findViewById<Button>(R.id.cfg_test).setOnClickListener { selfTest(report) }
+
         fun preset(vals: Map<String, Any>) {
             val e = p.edit()
             vals.forEach { (k, value) ->
@@ -158,6 +169,7 @@ class ConfigActivity : Activity() {
             }
             e.apply()
             Render.renderAll(this)
+            toast("Пресет применён")
             recreate()
         }
 
@@ -207,18 +219,67 @@ class ConfigActivity : Activity() {
             ScheduleWidget.schedule(this)
             refresh(status)
             toast("Сохранено · обновляю")
-            if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                Render.render(this, AppWidgetManager.getInstance(this), widgetId)
-                setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
-                finish()
-            }
         }
         findViewById<Button>(R.id.cfg_refresh).setOnClickListener { refresh(status) }
-        findViewById<Button>(R.id.cfg_done).setOnClickListener {
-            if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID)
-                setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
-            finish()
+        findViewById<Button>(R.id.cfg_done).setOnClickListener { finish() }
+
+        // первый запуск: подтянуть данные и отрисовать
+        ScheduleWidget.kick(this)
+        Render.renderAll(this)
+    }
+
+    private fun selfTest(report: TextView) {
+        val sb = StringBuilder()
+        val host = LinearLayout(this)
+        var fails = 0
+
+        fun tryLayout(name: String, layoutId: Int) {
+            try {
+                val rv = RemoteViews(packageName, layoutId)
+                rv.apply(this, host)
+                sb.append("OK   ").append(name).append("\n")
+            } catch (t: Throwable) {
+                fails++
+                sb.append("FAIL ").append(name).append("\n")
+                sb.append("     ").append(t.javaClass.name).append("\n")
+                sb.append("     ").append(t.message ?: "без текста").append("\n")
+                var c = t.cause
+                var depth = 0
+                while (c != null && depth < 3) {
+                    sb.append("  <- ").append(c.javaClass.simpleName)
+                        .append(": ").append(c.message ?: "").append("\n")
+                    c = c.cause
+                    depth++
+                }
+            }
         }
+
+        tryLayout("widget_boot", R.layout.widget_boot)
+        tryLayout("widget", R.layout.widget)
+        tryLayout("row", R.layout.row)
+        tryLayout("row_air", R.layout.row_air)
+        tryLayout("row_tight", R.layout.row_tight)
+
+        try {
+            Render.renderAll(this)
+            sb.append("OK   Render.renderAll\n")
+        } catch (t: Throwable) {
+            fails++
+            sb.append("FAIL Render.renderAll\n     ")
+                .append(t.javaClass.name).append(": ").append(t.message ?: "").append("\n")
+        }
+
+        try {
+            val ids = ScheduleWidget.ids(this)
+            sb.append("виджетов на столе: ").append(ids.size).append("\n")
+            if (ids.isEmpty()) sb.append("ВАЖНО: виджет не добавлен или лаунчер его не зарегистрировал\n")
+        } catch (t: Throwable) {
+            sb.append("FAIL ids: ").append(t.message ?: "").append("\n")
+        }
+
+        sb.append(if (fails == 0) "итог: всё разворачивается" else "итог: проблем — $fails")
+        report.text = sb.toString()
+        toast(if (fails == 0) "Проверка пройдена" else "Найдены проблемы: $fails")
     }
 
     private fun refresh(status: TextView) {
