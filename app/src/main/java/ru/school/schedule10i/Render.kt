@@ -98,7 +98,8 @@ object Render {
 
     fun renderAll(c: Context) {
         val m = AppWidgetManager.getInstance(c)
-        m.getAppWidgetIds(ComponentName(c, ScheduleWidget::class.java)).forEach { render(c, m, it) }
+        val ids = m.getAppWidgetIds(ComponentName(c, ScheduleWidget::class.java))
+        for (id in ids) render(c, m, id)
     }
 
     private fun actPi(c: Context) = PendingIntent.getActivity(
@@ -111,7 +112,44 @@ object Render {
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
 
+    // защита: вместо белого экрана показываем причину
     fun render(c: Context, mgr: AppWidgetManager, id: Int) {
+        try {
+            renderInner(c, mgr, id)
+        } catch (t: Throwable) {
+            try { fallback(c, mgr, id, t) } catch (ignored: Throwable) { }
+        }
+    }
+
+    private fun fallback(c: Context, mgr: AppWidgetManager, id: Int, t: Throwable) {
+        val v = RemoteViews(c.packageName, R.layout.widget)
+        v.setInt(R.id.widget_root, "setBackgroundResource", R.drawable.card_l0)
+        v.setTextColor(R.id.class_sans, Color.BLACK)
+        v.setTextViewText(R.id.class_sans, "Ошибка оформления")
+        v.setViewVisibility(R.id.class_sans, View.VISIBLE)
+        v.setViewVisibility(R.id.class_mono, View.GONE)
+        v.setTextColor(R.id.date_text, Color.DKGRAY)
+        v.setTextViewText(R.id.date_text, t.javaClass.simpleName)
+        v.setViewVisibility(R.id.date_text, View.VISIBLE)
+        v.setTextColor(R.id.tag_text, Color.GRAY)
+        v.setTextViewText(R.id.tag_text, "СБРОС")
+        v.setInt(R.id.now_bar, "setBackgroundResource", R.drawable.now_l0)
+        v.setViewVisibility(R.id.now_bar, View.VISIBLE)
+        v.setTextColor(R.id.bar_text, Color.BLACK)
+        v.setTextViewText(R.id.bar_text, "Очисти данные приложения и нажми ⟳")
+        v.setViewVisibility(R.id.bar_progress, View.GONE)
+        v.setViewVisibility(R.id.now_box, View.GONE)
+        v.removeAllViews(R.id.rows_box)
+        v.setTextColor(R.id.foot_text, Color.GRAY)
+        v.setTextViewText(R.id.foot_text, "сообщи этот текст разработчику")
+        v.setTextColor(R.id.btn_refresh, Color.BLACK)
+        v.setTextColor(R.id.btn_gear, Color.BLACK)
+        v.setOnClickPendingIntent(R.id.btn_refresh, refPi(c))
+        v.setOnClickPendingIntent(R.id.btn_gear, actPi(c))
+        mgr.updateAppWidget(id, v)
+    }
+
+    private fun renderInner(c: Context, mgr: AppWidgetManager, id: Int) {
         val v = RemoteViews(c.packageName, R.layout.widget)
         val th = Repo.theme(c)
         val P = pal(th, Repo.tone(c))
@@ -159,6 +197,10 @@ object Render {
         if (day == null) {
             v.setTextViewText(R.id.date_text, "нет данных")
             v.setTextViewText(R.id.tag_text, "—")
+            v.setViewVisibility(R.id.class_sans, View.VISIBLE)
+            v.setViewVisibility(R.id.class_mono, View.GONE)
+            v.setTextViewText(R.id.class_sans, Repo.myClass(c))
+            v.setViewVisibility(R.id.date_text, View.VISIBLE)
             if (nowMode != "off") {
                 v.setViewVisibility(R.id.now_bar, View.VISIBLE)
                 v.setTextViewText(R.id.bar_text, "Нажми ⟳, чтобы загрузить расписание")
@@ -381,9 +423,14 @@ object Render {
             val r = RemoteViews(c.packageName, rowLay)
             val isNow = i == curIdx
             val inverted = isNow && cur == "invert"
-            val fg = if (inverted) P.bg else P.ink
-            val fgM = if (inverted) mix(hex(P.bg), hex(P.ink), 0.7f) else P.muted
-            val fgD = if (inverted) mix(hex(P.bg), hex(P.ink), 0.5f) else P.dim
+            val baseFg = if (inverted) P.bg else P.ink
+            val baseBg = if (inverted) P.ink else P.bg
+            val fade = past && pastMode == "dim"
+            fun soft(color: Int) = if (fade) mix(hex(color), hex(baseBg), 0.55f) else color
+
+            val fg = soft(baseFg)
+            val fgM = soft(if (inverted) mix(hex(P.bg), hex(P.ink), 0.7f) else P.muted)
+            val fgD = soft(if (inverted) mix(hex(P.bg), hex(P.ink), 0.5f) else P.dim)
 
             r.setInt(R.id.row_root, "setBackgroundColor", if (inverted) P.ink else Color.TRANSPARENT)
             val showBar = (isNow && cur == "bar") || (l.remote && rem == "stripe")
@@ -497,7 +544,6 @@ object Render {
             r.setViewVisibility(R.id.row_div_line, if (div == "line" && !last) View.VISIBLE else View.GONE)
             r.setViewVisibility(R.id.row_div_dot, if (div == "dot" && !last) View.VISIBLE else View.GONE)
             if (div == "line") r.setInt(R.id.row_div_line, "setBackgroundColor", P.hair)
-            r.setFloat(R.id.row_root, "setAlpha", if (past && pastMode == "dim") 0.4f else 1f)
 
             v.addView(R.id.rows_box, r)
         }
