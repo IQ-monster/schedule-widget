@@ -4,8 +4,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@drawable/card_light"
-    android:padding="12dp">
+    android:background="@drawable/card_l0"
+    android:padding="14dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -14,31 +14,41 @@
         android:gravity="center_vertical">
 
         <TextView
-            android:id="@+id/class_name"
+            android:id="@+id/class_sans"
             android:layout_width="0dp"
             android:layout_weight="1"
             android:layout_height="wrap_content"
             android:text="10 «и»"
             android:textSize="16sp"
             android:textStyle="bold"
+            android:fontFamily="sans-serif"
             android:maxLines="1"
-            android:textColor="#241A3D" />
+            android:textColor="#000000" />
+
+        <TextView
+            android:id="@+id/class_mono"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:text="10 «и»"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:fontFamily="monospace"
+            android:maxLines="1"
+            android:textColor="#000000"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/tag_text"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/tag_light"
-            android:paddingLeft="8dp"
-            android:paddingRight="8dp"
-            android:paddingTop="3dp"
-            android:paddingBottom="3dp"
-            android:text="НА СЕГОДНЯ"
+            android:text="СЕГОДНЯ"
             android:textSize="9sp"
             android:textStyle="bold"
-            android:letterSpacing="0.06"
+            android:fontFamily="monospace"
+            android:letterSpacing="0.1"
             android:maxLines="1"
-            android:textColor="#FF2EA6" />
+            android:textColor="#8A8A8A" />
 
         <TextView
             android:id="@+id/btn_refresh"
@@ -48,7 +58,7 @@
             android:gravity="center"
             android:text="⟳"
             android:textSize="15sp"
-            android:textColor="#241A3D" />
+            android:textColor="#000000" />
 
         <TextView
             android:id="@+id/btn_gear"
@@ -57,7 +67,7 @@
             android:gravity="center"
             android:text="⚙"
             android:textSize="15sp"
-            android:textColor="#241A3D" />
+            android:textColor="#000000" />
     </LinearLayout>
 
     <TextView
@@ -69,16 +79,16 @@
         android:text="—"
         android:textSize="11sp"
         android:textStyle="bold"
+        android:fontFamily="sans-serif"
         android:maxLines="1"
-        android:ellipsize="end"
-        android:textColor="#6B5A8E" />
+        android:textColor="#4A4A4A" />
 
     <LinearLayout
         android:id="@+id/now_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:background="@drawable/now_light"
+        android:background="@drawable/now_l0"
         android:paddingLeft="10dp"
         android:paddingRight="10dp"
         android:paddingTop="7dp"
@@ -92,9 +102,10 @@
             android:text=""
             android:textSize="11.5sp"
             android:textStyle="bold"
+            android:fontFamily="monospace"
             android:maxLines="1"
             android:ellipsize="end"
-            android:textColor="#FF2EA6" />
+            android:textColor="#000000" />
 
         <ProgressBar
             android:id="@+id/bar_progress"
@@ -104,7 +115,7 @@
             android:layout_marginTop="5dp"
             android:max="100"
             android:progress="0"
-            android:progressDrawable="@drawable/progress_bar"
+            android:progressDrawable="@drawable/prog"
             android:visibility="gone" />
     </LinearLayout>
 
@@ -113,7 +124,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:background="@drawable/now_light"
+        android:background="@drawable/now_l0"
         android:padding="11dp"
         android:visibility="gone">
 
@@ -124,8 +135,9 @@
             android:text="СЕЙЧАС"
             android:textSize="9sp"
             android:textStyle="bold"
+            android:fontFamily="monospace"
             android:letterSpacing="0.16"
-            android:textColor="#FF2EA6" />
+            android:textColor="#8A8A8A" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -135,16 +147,31 @@
             android:gravity="center_vertical">
 
             <TextView
-                android:id="@+id/now_subject"
+                android:id="@+id/now_subj_sans"
                 android:layout_width="0dp"
                 android:layout_weight="1"
                 android:layout_height="wrap_content"
                 android:text="—"
                 android:textSize="18sp"
                 android:textStyle="bold"
+                android:fontFamily="sans-serif"
                 android:maxLines="1"
                 android:ellipsize="end"
-                android:textColor="#241A3D" />
+                android:textColor="#000000" />
+
+            <TextView
+                android:id="@+id/now_subj_mono"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:text="—"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:fontFamily="monospace"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textColor="#000000"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/now_teacher"
@@ -154,9 +181,9 @@
                 android:text=""
                 android:textSize="12sp"
                 android:textStyle="bold"
+                android:fontFamily="sans-serif"
                 android:maxLines="1"
-                android:ellipsize="end"
-                android:textColor="#6D28D9" />
+                android:textColor="#4A4A4A" />
         </LinearLayout>
 
         <TextView
@@ -167,9 +194,9 @@
             android:text=""
             android:textSize="11sp"
             android:textStyle="bold"
+            android:fontFamily="sans-serif"
             android:maxLines="1"
-            android:ellipsize="end"
-            android:textColor="#6B5A8E" />
+            android:textColor="#4A4A4A" />
 
         <ProgressBar
             android:id="@+id/now_progress"
@@ -179,7 +206,7 @@
             android:layout_marginTop="7dp"
             android:max="100"
             android:progress="0"
-            android:progressDrawable="@drawable/progress_bar"
+            android:progressDrawable="@drawable/prog"
             android:visibility="gone" />
 
         <TextView
@@ -189,7 +216,8 @@
             android:layout_marginTop="4dp"
             android:text=""
             android:textSize="10sp"
-            android:textColor="#6B5A8E"
+            android:fontFamily="monospace"
+            android:textColor="#8A8A8A"
             android:visibility="gone" />
     </LinearLayout>
 
@@ -209,6 +237,7 @@
         android:text="обновлено —"
         android:textSize="9sp"
         android:textStyle="bold"
+        android:fontFamily="monospace"
         android:maxLines="1"
-        android:textColor="#6B5A8E" />
+        android:textColor="#8A8A8A" />
 </LinearLayout>
